@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, ref as createRef } from 'vue'
+import { ref } from 'vue'
 import WelcomeWrapper from '@/components/welcome/welcome-wrapper.vue'
 import { EditorSender } from 'vue-element-plus-x'
 import type { SubmitResult } from 'vue-element-plus-x/types/EditorSender'
@@ -13,9 +13,8 @@ type listType = BubbleListItemProps & {
 }
 // 聊天消息列表
 const chatMessages = ref<BubbleListProps<listType>['list']>([])
-const messageInput = ref('')
-const editorRef = createRef()
 const streaming = ref(false)
+const editorRef = ref()
 let aiMessageIndex: number = 0
 
 /**
@@ -35,10 +34,6 @@ const handleStreamSubmit = async (payload: SubmitResult) => {
 
   try {
     streaming.value = true
-
-    // 清空输入框
-    messageInput.value = ''
-    editorRef.value?.clear()
 
     // 生成唯一ID
     const userMessageId = Number(new Date())
@@ -152,16 +147,6 @@ const handleStreamSubmit = async (payload: SubmitResult) => {
     editorRef.value?.clear()
   }
 }
-
-// 滚动到底部的辅助函数
-const scrollToBottom = () => {
-  const chatContainer = document.querySelector('.chat-container')
-  if (chatContainer) {
-    setTimeout(() => {
-      chatContainer.scrollTop = chatContainer.scrollHeight
-    }, 100)
-  }
-}
 </script>
 
 <template>
@@ -170,11 +155,7 @@ const scrollToBottom = () => {
 
     <!-- 聊天记录 - 使用BubbleList组件 -->
     <div class="chat-container" v-if="chatMessages.length > 0">
-      <BubbleList
-        :list="chatMessages"
-        max-height="calc(100vh - 200px)"
-        @update:list="scrollToBottom"
-      />
+      <BubbleList :list="chatMessages" max-height="calc(100vh - 200px)" />
     </div>
 
     <!-- 消息输入区域 - 使用EditorSender组件的高级特性 -->
@@ -184,14 +165,12 @@ const scrollToBottom = () => {
         @submit="handleStreamSubmit"
         :loading="streaming"
         class="editor-sender"
-        v-model="messageInput"
         ref="editorRef"
         clearable
         :maxLength="2000"
         submitType="enter"
         :customStyle="{ maxHeight: '200px' }"
-      >
-      </EditorSender>
+      />
     </div>
   </div>
 </template>
@@ -213,7 +192,6 @@ const scrollToBottom = () => {
 .chat-container {
   flex: 1;
   overflow-y: auto;
-  /* margin: 20px 0; */
   padding: 20px;
   background-color: white;
   border-radius: 12px;
@@ -232,72 +210,10 @@ const scrollToBottom = () => {
   flex: 1;
 }
 
-/* 加载状态遮罩样式 */
-.loading-mask {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
-  backdrop-filter: blur(2px);
-}
-
-.loading-content {
-  background-color: white;
-  padding: 30px 40px;
-  border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-}
-
-.loading-spinner {
-  width: 40px;
-  height: 40px;
-  border: 4px solid #f3f3f3;
-  border-top: 4px solid #3498db;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-.loading-content p {
-  margin: 0;
-  color: #333;
-  font-size: 16px;
-  font-weight: 500;
-}
-
 /* 为BubbleList组件添加额外样式 */
 :deep(.el-bubble-list) {
-  /* 确保内部气泡有足够的间距 */
   > .el-bubble-list-item {
     margin-bottom: 16px;
   }
-}
-
-/* 自定义AI消息的样式 */
-:deep(.el-bubble-list-item.start.filled.corner) {
-  /* AI消息的特定样式 */
-}
-
-/* 自定义用户消息的样式 */
-:deep(.el-bubble-list-item.end.outlined.corner) {
-  /* 用户消息的特定样式 */
 }
 </style>
